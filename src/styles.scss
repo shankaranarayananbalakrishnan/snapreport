@@ -1,0 +1,224 @@
+:root {
+  /* Colours */
+  --sr-primary: #6b4fd8;
+  --sr-primary-dark: #5a3fc2;
+  --sr-text: #0f172a;
+  --sr-text-secondary: #475569;
+  --sr-bg: #f5f7fb;
+  --sr-surface: #ffffff;
+  --sr-border: #e2e8f0;
+  --sr-success: #15803d;
+  --sr-warning: #b45309;
+  --sr-danger: #dc2626;
+  --sr-sidebar: #0f172a;
+
+  /* Status chips */
+  --sr-status-open: #2563eb;
+  --sr-status-progress: #b45309;
+  --sr-status-waiting: #7c3aed;
+  --sr-status-resolved: #15803d;
+
+  /* Priority chips */
+  --sr-priority-low: #475569;
+  --sr-priority-medium: #2563eb;
+  --sr-priority-high: #c2410c;
+  --sr-priority-critical: #dc2626;
+
+  /* Shape */
+  --sr-radius-card: 12px;
+  --sr-radius-control: 8px;
+  --sr-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.05);
+
+  /* Spacing scale */
+  --sr-space-1: 4px;
+  --sr-space-2: 8px;
+  --sr-space-3: 12px;
+  --sr-space-4: 16px;
+  --sr-space-5: 24px;
+  --sr-space-6: 32px;
+
+  /* Motion */
+  --sr-transition: 200ms ease;
+
+  /* Typography: system font stack with Inter first */
+  --sr-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--sr-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sr-text);
+  background: var(--sr-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--sr-primary);
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+/* Visible focus ring on every interactive element */
+:focus-visible {
+  outline: 3px solid var(--sr-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Utility classes */
+.sr-card {
+  background: var(--sr-surface);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius-card);
+  box-shadow: var(--sr-shadow);
+  padding: var(--sr-space-5);
+}
+
+.sr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sr-space-2);
+  padding: 8px 16px;
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius-control);
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--sr-transition),
+    border-color var(--sr-transition),
+    box-shadow var(--sr-transition);
+
+  &:hover:not(:disabled) {
+    background: var(--sr-bg);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.sr-btn-primary {
+  background: var(--sr-primary);
+  border-color: var(--sr-primary);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: var(--sr-primary-dark);
+  }
+}
+
+.sr-muted {
+  color: var(--sr-text-secondary);
+}
+
+.sr-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sr-space-3);
+}
+
+.sr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sr-space-4);
+}
+
+.sr-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Skip link: visible only when focused */
+.skip-link {
+  position: absolute;
+  top: -48px;
+  left: 8px;
+  z-index: 1000;
+  padding: 8px 16px;
+  border-radius: var(--sr-radius-control);
+  background: var(--sr-primary);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+  &:focus {
+    top: 8px;
+  }
+}
+
+/* Main landmarks receive programmatic focus from the skip link only */
+#main-content:focus {
+  outline: none;
+}
+
+/* Windows high contrast: keep controls distinguishable */
+@media (forced-colors: active) {
+  .sr-btn-primary {
+    border: 2px solid ButtonText;
+  }
+}
+
+
+/* Hide the SnapReport overlay while a live screenshot frame is grabbed. */
+body.sr-capturing sr-snapreport-panel,
+body.sr-capturing app-panel-pill {
+  visibility: hidden !important;
+}

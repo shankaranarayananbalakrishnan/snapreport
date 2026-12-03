@@ -1,0 +1,11 @@
+<a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
+<router-outlet />
+@if (!onPortal()) {
+  <sr-snapreport-panel />
+  <app-panel-pill />
+  @if (panelState() !== 'open') {
+    <sr-demo-controls />
+  }
+}
+<sr-toast-host />
+<sr-recording-bar />

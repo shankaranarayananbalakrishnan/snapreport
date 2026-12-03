@@ -1,0 +1,56 @@
+import { Injectable, inject } from '@angular/core';
+import { SAMPLE_HAR_CONTEXT, SAMPLE_SCREENSHOT_CONTEXT } from '../data/mock-diagnostics';
+import { ConsentChoice } from '../models/report.model';
+import { ContextItem, SharePreview } from '../models/share-preview.model';
+import { NetworkRecorderService } from './network-recorder.service';
+import { RedactionService } from './redaction.service';
+
+@Injectable({ providedIn: 'root' })
+export class ContextCaptureService {
+  private readonly redaction = inject(RedactionService);
+  private readonly network = inject(NetworkRecorderService);
+
+  /**
+   * Builds the simulated share preview. Only consented kinds produce items, and only
+   * masked values and redaction counts are stored; raw text is discarded.
+   */
+  buildSharePreview(consent: ConsentChoice): SharePreview {
+    const items: ContextItem[] = [];
+    if (consent.screenshot) {
+      items.push(this.buildItem('ctx-screenshot', 'Screenshot context', 'screenshot', SAMPLE_SCREENSHOT_CONTEXT));
+    }
+    if (consent.har) {
+      const real = this.network.entryCount > 0;
+      items.push(
+        this.buildItem(
+          'ctx-har',
+          real ? 'Network log (HAR) from this page, top failures first' : 'Network log (HAR) context',
+          'har',
+          real ? this.network.summaryLines().join('\n') : SAMPLE_HAR_CONTEXT,
+        ),
+      );
+    }
+    if (consent.video) {
+      items.push(
+        this.buildItem(
+          'ctx-video',
+          'Screen recording',
+          'video',
+          'Your screen will be recorded for up to 60 seconds. You can stop at any time and review the video before submitting.',
+        ),
+      );
+    }
+    const totalRedactions = items.reduce((sum, item) => sum + item.redactionCount, 0);
+    return { items, totalRedactions, simulated: true };
+  }
+
+  private buildItem(
+    id: string,
+    label: string,
+    source: ContextItem['source'],
+    raw: string,
+  ): ContextItem {
+    const result = this.redaction.redact(raw);
+    return { id, label, source, redactedValue: result.text, redactionCount: result.findings.length };
+  }
+}
