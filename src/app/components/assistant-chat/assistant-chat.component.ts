@@ -575,6 +575,7 @@ import { ConsentStepComponent } from '../consent-step/consent-step.component';
       overflow-wrap: anywhere;
     }
     .desc {
+      white-space: pre-line;
       margin: 0 0 6px;
       color: var(--sr-text-secondary);
       font-size: 12px;

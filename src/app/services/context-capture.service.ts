@@ -62,7 +62,12 @@ export class ContextCaptureService {
     return this.actions
       .entries()
       .slice(-max)
-      .map((e) => ` [] `);
+      .map((e) => `[${new Date(e.at).toISOString()}] ${e.type}: ${e.description}`);
+  }
+
+  /** Last max meaningful steps (e.g. `Clicked "Next"`), redacted, oldest first. */
+  actionSteps(max = 5): string[] {
+    return this.actions.steps(max).map((s) => this.redaction.redact(s).text);
   }
 
   /** Snapshots the action buffer, redacted. Null when nothing was recorded. */
@@ -83,7 +88,7 @@ export class ContextCaptureService {
       sizeBytes: new Blob([json]).size,
       entries: entries.length,
       durationMs: list[list.length - 1].at - list[0].at,
-      lines: entries.map((e) => ` : `),
+      lines: this.actionSteps(50),
     };
   }
 

@@ -14,6 +14,7 @@ import {
 } from '../models/ticket.model';
 import { AttachmentStoreService } from './attachment-store.service';
 import { AuthSessionService } from './auth-session.service';
+import { ContextCaptureService } from './context-capture.service';
 import { DemoSettingsService } from './demo-settings.service';
 import { MockKnowledgeService } from './mock-knowledge.service';
 import { MockReportService } from './mock-report.service';
@@ -138,6 +139,9 @@ export class AiAssistantService {
   private readonly lifecycle = inject(TicketLifecycleService);
   private readonly risk = inject(RiskAnalysisService);
   private readonly settings = inject(DemoSettingsService);
+  private readonly contextCapture = inject(ContextCaptureService);
+  /** True when the user left 'Recent actions' on (shared or skipped). */
+  private actionsOn = false;
 
   private readonly _messages = signal<ChatMessage[]>([]);
   private readonly _typing = signal(false);
@@ -418,8 +422,9 @@ export class AiAssistantService {
   }
 
   /** Called by the diagnostics card after Share and continue or Skip. Posts the summary and continues the flow. */
-  completeDiagnostics(attachments: DiagnosticAttachment[], notes: string[] = []): void {
+  completeDiagnostics(attachments: DiagnosticAttachment[], notes: string[] = [], actionsOn = false): void {
     if (this.step !== 'diagnostics') return;
+    this.actionsOn = actionsOn;
     this._diagnosticsOpen.set(false);
     this.enqueue(() => this.postCaptured(attachments, notes));
     this.beginReport(this.issue);
@@ -509,7 +514,11 @@ export class AiAssistantService {
       ]
         .join('\n')
         .slice(0, 2000);
-      const steps = actionLinesOf(attachments).slice(-5);
+      // Shared actions come from the attachment; on Skip with the option left on, read the live buffer.
+      let steps = actionLinesOf(attachments).slice(-5);
+      if (!steps.length && this.actionsOn) {
+        steps = this.contextCapture.actionSteps(5);
+      }
       if (steps.length) {
         description += '\n\nRecent actions (steps to reproduce):\n' + steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
       }

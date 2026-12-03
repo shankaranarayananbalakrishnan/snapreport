@@ -616,7 +616,7 @@ export class ConsentStepComponent implements OnDestroy {
       return;
     }
     this.cancelTimers();
-    this.ai.completeDiagnostics([], []);
+    this.ai.completeDiagnostics([], [], this.actionsConsent());
   }
 
   /** Starts capture synchronously in the click handler so getDisplayMedia keeps the user gesture. */
@@ -702,7 +702,7 @@ export class ConsentStepComponent implements OnDestroy {
       notes.push('Screenshot not captured. You can retry or upload an image.');
     }
     this.panel.setConsentPhase('consent');
-    this.ai.completeDiagnostics(this.attachments(), notes);
+    this.ai.completeDiagnostics(this.attachments(), notes, this.actionsConsent());
   }
 
   private cancelTimers(): void {

@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { MockReportService } from './services/mock-report.service';
+import { ActionRecorderService } from './services/action-recorder.service';
 import { ToastService } from './services/toast.service';
 import { RecordingBarComponent } from './components/recording-bar/recording-bar.component';
 import { PanelPillComponent } from './components/panel-pill/panel-pill.component';
@@ -28,6 +29,7 @@ export class App {
   private readonly router = inject(Router);
   private readonly reports = inject(MockReportService);
   private readonly toasts = inject(ToastService);
+  private readonly actionRecorder = inject(ActionRecorderService);
   protected readonly panelState = inject(SnapReportPanelService).state;
 
   /** True while the current URL is under the external Ticket Portal (`/portal/**`). */
@@ -37,7 +39,10 @@ export class App {
     this.handleResetParam();
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe((e) => this.onPortal.set(this.isPortalUrl(e.urlAfterRedirects)));
+      .subscribe((e) => {
+        this.onPortal.set(this.isPortalUrl(e.urlAfterRedirects));
+        this.actionRecorder.recordRoute(e.urlAfterRedirects);
+      });
   }
 
   /** Hidden presenter reset: any URL with ?reset=1 resets data and strips the parameter. */
