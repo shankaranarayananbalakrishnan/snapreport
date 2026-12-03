@@ -1,5 +1,7 @@
 # SnapReport
 
+Reader-facing overview for non-developers: [docs/SnapReport-Explainer.md](docs/SnapReport-Explainer.md).
+
 ## 1. Overview
 
 SnapReport is an in-product issue reporting assistant plus an internal ticket portal, built as a **frontend-only Angular 21 prototype**.
@@ -160,3 +162,7 @@ Continue after Scenario 2. Open **Go to Customer Portal** from the avatar menu (
 - **Capture** (`getDisplayMedia`, Chrome or Edge) needs HTTPS or `localhost`. If capture is unavailable or cancelled, nothing is attached and the UI offers retry or upload. Screen recordings last up to 60 seconds and live only in memory for the session.
 - **Not secure.** Sign-in compares a hash in the browser, and role checks are client-side only.
 - **Simulated everything else.** Search, AI analysis, KB agent, notifications and dashboard metrics are not real services.
+
+## Guided tour
+
+A 15-step tour walks through creating and issuing a legal hold. Start it from the Help (?) icon in the header (**Take the Create Legal Hold tour**), from the **Simulate** menu (**Start guided tour**), or from the first-visit prompt on the Legal Holds page. The page dims except for the highlighted element. Use Next and Back, press Escape or **Skip tour** to leave, or **Restart** to begin again. The SnapReport button and pill are hidden while the tour runs. Finishing it issues a real (mock) hold and returns to the listing.

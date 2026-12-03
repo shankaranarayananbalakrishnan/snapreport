@@ -1,0 +1,285 @@
+<sr-host-shell>
+  <main class="content" id="main-content">
+    <div class="page-head">
+      <button type="button" class="exit" (click)="leave()"><sr-icon name="arrowLeft" [size]="14" /> Exit</button>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <span>Legal Holds</span><sr-icon name="chevronRight" [size]="12" /><strong aria-current="page">Create Legal Hold</strong>
+      </nav>
+      <span class="badge" data-status="Planned">Planned</span>
+      <div class="spacer"></div>
+      <button type="button" class="btn" (click)="leave()">Cancel</button>
+      <button type="button" class="btn" (click)="saveDraft()">Save</button>
+      <div class="split">
+        <button type="button" class="btn primary" data-tour="send-hold" aria-haspopup="menu" [attr.aria-expanded]="sendMenuOpen()" (click)="toggleSend()">
+          Send <sr-icon name="chevronDown" [size]="12" />
+        </button>
+        @if (sendMenuOpen()) {
+          <div class="send-menu" role="menu">
+            <button type="button" role="menuitem" (click)="assignToMatterTeam()">Assign issue task to Matter Team</button>
+            <button type="button" role="menuitem" data-tour="issue-to-custodians" (click)="issueToCustodians()">Issue to Custodians/NCDS</button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="page-body">
+      <nav class="side-nav" aria-label="Sections">
+        <ul>
+          @for (s of sections; track s.id) {
+            <li>
+              <button type="button" [class.on]="activeSection() === s.id" [attr.aria-current]="activeSection() === s.id ? 'true' : null" (click)="goTo(s.id)">{{ s.label }}</button>
+            </li>
+          }
+        </ul>
+      </nav>
+
+      <div class="page-scroll" (scroll)="onScroll($event)">
+        <!-- Legal Hold Information -->
+        <section class="card" id="sec-info" aria-labelledby="h-info">
+          <h2 id="h-info">Legal Hold Information</h2>
+          <p class="muted">Associated Matter: <strong>{{ draft().matter }}</strong> · Template: {{ draft().template }}</p>
+          <div class="field">
+            <label for="hold-name">Legal Hold Name <span class="req">*</span></label>
+            <input id="hold-name" type="text" data-tour="hold-name" maxlength="200" [attr.aria-invalid]="errors()['name'] ? 'true' : null" [value]="draft().name" (input)="patch({ name: val($event) })" />
+            @if (errors()['name']) {
+              <p class="err" role="alert">{{ errors()['name'] }}</p>
+            }
+          </div>
+          <div class="field">
+            <label for="hold-desc">Description</label>
+            <textarea id="hold-desc" rows="4" [attr.maxlength]="descriptionMax" [value]="draft().description" (input)="patch({ description: val($event) })"></textarea>
+            <span class="counter">{{ draft().description.length }}/{{ descriptionMax }}</span>
+          </div>
+          <label class="check"><input type="checkbox" role="switch" [checked]="draft().serviceNow" (change)="patch({ serviceNow: checked($event) })" /> ServiceNow Integration</label>
+          <label class="check"><input type="checkbox" role="switch" [checked]="draft().noAcknowledgement" (change)="patch({ noAcknowledgement: checked($event) })" /> Does not require acknowledgement</label>
+        </section>
+
+        <!-- Preservation -->
+        <section class="card" id="sec-preservation" aria-labelledby="h-pres">
+          <h2 id="h-pres">Preservation</h2>
+          <fieldset class="field">
+            <legend>Data sources</legend>
+            <div class="chips">
+              @for (s of dataSources; track s) {
+                <button type="button" class="chip" [class.on]="draft().dataSources.includes(s)" [attr.aria-pressed]="draft().dataSources.includes(s)" (click)="toggleSource(s)">{{ s }}</button>
+              }
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="hold-keywords">Keywords</label>
+            <input id="hold-keywords" type="text" placeholder="e.g. contract, invoice" [value]="draft().keywords" (input)="patch({ keywords: val($event) })" />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="hold-from">Effective from</label>
+              <input id="hold-from" type="date" [value]="draft().effectiveFrom" (input)="patch({ effectiveFrom: val($event) })" />
+            </div>
+            <div class="field">
+              <label for="hold-to">Effective to</label>
+              <input id="hold-to" type="date" [disabled]="draft().indefinite" [value]="draft().effectiveTo" (input)="patch({ effectiveTo: val($event) })" />
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" [checked]="draft().indefinite" (change)="patch({ indefinite: checked($event) })" /> Indefinite Hold</label>
+          <label class="check"><input type="checkbox" [checked]="draft().ongoing" (change)="patch({ ongoing: checked($event) })" /> Ongoing Hold</label>
+        </section>
+
+        <!-- Custodians -->
+        <section class="card" id="sec-custodians" aria-labelledby="h-cust">
+          <h2 id="h-cust">Custodians</h2>
+          <div class="cust-bar">
+            <button type="button" class="btn primary" data-tour="add-custodians" (click)="addOpen.set(true)"><sr-icon name="plus" [size]="12" /> Add</button>
+            <button type="button" class="btn" [disabled]="!custodianChecked().size" (click)="removeChecked()">Remove</button>
+            <div class="spacer"></div>
+            <div class="search">
+              <sr-icon name="search" [size]="14" />
+              <label class="sr-only" for="cust-search">Search custodians</label>
+              <input id="cust-search" type="search" placeholder="Search" [value]="custodianQuery()" (input)="custodianQuery.set(val($event))" />
+            </div>
+          </div>
+          @if (errors()['custodians']) {
+            <p class="err" role="alert">{{ errors()['custodians'] }}</p>
+          }
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="chk"></th>
+                  <th>Custodian Name</th>
+                  <th>Employment Status</th>
+                  <th>Job Title</th>
+                  <th>Custodian GUID</th>
+                  <th>Department</th>
+                  <th>Legal Hold Custodian status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of filteredCustodians(); track c.id) {
+                  <tr>
+                    <td class="chk"><input type="checkbox" [attr.aria-label]="'Select ' + c.name" [checked]="custodianChecked().has(c.id)" (change)="toggleChecked(c.id)" /></td>
+                    <td class="nm">{{ c.name }}</td>
+                    <td>{{ c.employmentStatus }}</td>
+                    <td>{{ c.jobTitle }}</td>
+                    <td class="guid">{{ c.guid }}</td>
+                    <td>{{ c.department }}</td>
+                    <td><span class="status" [attr.data-status]="c.holdStatus">{{ c.holdStatus }}</span></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="empty">No custodians added yet. Use "+ Add" to select custodians.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Notice -->
+        <section class="card" id="sec-notice" data-tour="notice-section" aria-labelledby="h-notice">
+          <h2 id="h-notice">Notice</h2>
+          <div class="field">
+            <label for="notice-subject">Subject</label>
+            <input id="notice-subject" type="text" [value]="draft().noticeSubject" (input)="patch({ noticeSubject: val($event) })" />
+          </div>
+          <div class="field">
+            <label for="notice-body">Message</label>
+            <textarea id="notice-body" rows="10" [value]="draft().noticeBody" (input)="patch({ noticeBody: val($event) })"></textarea>
+          </div>
+          <div class="chips">
+            <span class="chip static">Review and Acknowledge this Hold</span>
+            <span class="chip static">Ask Question(s)</span>
+          </div>
+        </section>
+
+        <!-- Issuing Officer -->
+        <section class="card" id="sec-officer" data-tour="issuing-officer-section" aria-labelledby="h-officer">
+          <h2 id="h-officer">Issuing Officer</h2>
+          <div class="row">
+            <div class="field">
+              <label for="officer-name">Name <span class="req">*</span></label>
+              <select id="officer-name" [attr.aria-invalid]="errors()['officer'] ? 'true' : null" (change)="onOfficer($event)">
+                <option value="" [selected]="!draft().officerName">Select an officer</option>
+                @for (o of officers; track o.name) {
+                  <option [value]="o.name" [selected]="o.name === draft().officerName">{{ o.name }}</option>
+                }
+              </select>
+              @if (errors()['officer']) {
+                <p class="err" role="alert">{{ errors()['officer'] }}</p>
+              }
+            </div>
+            <div class="field">
+              <label for="officer-title">Title <span class="req">*</span></label>
+              <input id="officer-title" type="text" [value]="draft().officerTitle" (input)="patch({ officerTitle: val($event) })" />
+            </div>
+            <div class="field">
+              <label for="officer-email">Email <span class="req">*</span></label>
+              <input id="officer-email" type="email" [value]="draft().officerEmail" (input)="patch({ officerEmail: val($event) })" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Interviews -->
+        <section class="card" id="sec-interviews" data-tour="interviews-section" aria-labelledby="h-int">
+          <h2 id="h-int">Interviews</h2>
+          <div class="row">
+            <div class="field">
+              <label for="int-type">Interview type</label>
+              <select id="int-type" (change)="patch({ interviewType: val($event) })">
+                <option value="Questionnaire" selected>Questionnaire</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="int-q">Select questionnaire</label>
+              <select id="int-q" (change)="addQuestionnaire($event)">
+                <option value="">Select a questionnaire</option>
+                @for (q of availableQuestionnaires(); track q.id) {
+                  <option [value]="q.id">{{ q.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="chips">
+            @for (id of draft().questionnaires; track id) {
+              <span class="chip on static">{{ questionnaireName(id) }}
+                <button type="button" class="chip-x" [attr.aria-label]="'Remove ' + questionnaireName(id)" (click)="removeQuestionnaire(id)">×</button>
+              </span>
+            }
+          </div>
+        </section>
+
+        <!-- Follow-up Notices -->
+        <section class="card" id="sec-followup" data-tour="follow-up-section" aria-labelledby="h-fu">
+          <h2 id="h-fu">Follow-up Notices</h2>
+          <div class="tabs" role="tablist" aria-label="Follow-up notice types">
+            @for (t of followTabs; track t) {
+              <button type="button" role="tab" [id]="'fu-tab-' + t" [attr.aria-selected]="followTab() === t" [attr.aria-controls]="'fu-panel'" [class.on]="followTab() === t" (click)="followTab.set(t)">{{ t }}</button>
+            }
+          </div>
+          <div class="tab-panel" role="tabpanel" id="fu-panel" [attr.aria-labelledby]="'fu-tab-' + followTab()">
+            <label class="check"><input type="checkbox" role="switch" [checked]="follow().appendEmail" (change)="patchFollow({ appendEmail: checked($event) })" /> Append Email Message</label>
+            <label class="check"><input type="checkbox" role="switch" [checked]="follow().highPriority" (change)="patchFollow({ highPriority: checked($event) })" /> Priority</label>
+            <div class="field">
+              <label for="fu-subject">Subject</label>
+              <input id="fu-subject" type="text" [value]="follow().subject" (input)="patchFollow({ subject: val($event) })" />
+            </div>
+            <div class="field">
+              <label for="fu-body">Message</label>
+              <textarea id="fu-body" rows="5" [value]="follow().body" (input)="patchFollow({ body: val($event) })"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Notes -->
+        <section class="card" id="sec-notes" aria-labelledby="h-notes">
+          <h2 id="h-notes">Notes</h2>
+          <div class="field">
+            <label class="sr-only" for="hold-notes">Notes</label>
+            <textarea id="hold-notes" rows="4" placeholder="Add internal notes" [value]="draft().notes" (input)="patch({ notes: val($event) })"></textarea>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</sr-host-shell>
+
+@if (addOpen()) {
+  <sr-add-custodians-modal [existing]="existingIds()" (added)="onCustodiansAdded($event)" (cancelled)="addOpen.set(false)" />
+}
+
+@if (dialog() === 'discard') {
+  <sr-modal title="Discard changes?" (dismissed)="dialog.set(null)">
+    <p>You have unsaved changes. If you leave now, they will be lost.</p>
+    <ng-container modal-footer>
+      <button type="button" class="btn" (click)="dialog.set(null)">Stay</button>
+      <button type="button" class="btn primary" (click)="confirmDiscard()">Leave</button>
+    </ng-container>
+  </sr-modal>
+}
+
+@if (dialog() === 'emailWarn') {
+  <sr-modal title="Email message confirmation" (dismissed)="dialog.set(null)">
+    <p>The email message does not contain the "{{ ackLink }}" link. Do you want to continue?</p>
+    <ng-container modal-footer>
+      <button type="button" class="btn" (click)="dialog.set(null)">No</button>
+      <button type="button" class="btn primary" (click)="continueAfterWarning()">Yes</button>
+    </ng-container>
+  </sr-modal>
+}
+
+@if (dialog() === 'issueConfirm') {
+  <sr-modal title="Issue Hold Confirmation" (dismissed)="dialog.set(null)">
+    <p>
+      Are you sure you want to Issue the hold to open Custodians/NCDS?
+      <button type="button" class="link" [attr.aria-expanded]="showCustodianList()" (click)="showCustodianList.set(!showCustodianList())">Click here</button>
+      to see the selected custodians.
+    </p>
+    @if (showCustodianList()) {
+      <ul class="issue-list">
+        @for (c of draft().custodians; track c.id) {
+          <li>{{ c.name }} <span class="muted">({{ c.jobTitle }})</span></li>
+        }
+      </ul>
+    }
+    <ng-container modal-footer>
+      <button type="button" class="btn" (click)="dialog.set(null)">Cancel</button>
+      <button type="button" class="btn primary" data-tour="confirm-issue" (click)="confirmIssue()">✓ OK</button>
+    </ng-container>
+  </sr-modal>
+}

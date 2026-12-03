@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { GuidedTourService } from '../../shared/guided-tour/guided-tour.service';
 import { IssueSimulatorService, SIMULATOR_MENU, SimulatedIssue } from '../../services/issue-simulator.service';
 
 /** Small floating "Simulate" button (bottom-left) with the issue simulator menu. */
@@ -14,6 +15,7 @@ import { IssueSimulatorService, SIMULATOR_MENU, SimulatedIssue } from '../../ser
           @for (item of items; track item.id) {
             <button type="button" role="menuitem" (click)="pick(item.id)">{{ item.label }}</button>
           }
+          <button type="button" role="menuitem" (click)="startTour()">Start guided tour</button>
           <button type="button" role="menuitem" class="clear" (click)="clear()">Clear simulated issues</button>
         </div>
       }
@@ -93,12 +95,18 @@ import { IssueSimulatorService, SIMULATOR_MENU, SimulatedIssue } from '../../ser
 })
 export class DemoControlsComponent {
   private readonly sim = inject(IssueSimulatorService);
+  private readonly tour = inject(GuidedTourService);
   protected readonly items = SIMULATOR_MENU;
   protected readonly open = signal(false);
 
   protected pick(id: SimulatedIssue): void {
     this.open.set(false);
     this.sim.run(id);
+  }
+
+  protected startTour(): void {
+    this.open.set(false);
+    this.tour.start();
   }
 
   protected clear(): void {

@@ -25,6 +25,7 @@ import { AuthSessionService } from './auth-session.service';
 import { ContextCaptureService } from './context-capture.service';
 import { DemoSettingsService } from './demo-settings.service';
 import { KbCurationService } from './kb-curation.service';
+import { LegalHoldService } from './legal-hold.service';
 import { KnowledgeRepositoryService } from './knowledge-repository.service';
 import { MockKnowledgeService } from './mock-knowledge.service';
 import { NotificationService } from './notification.service';
@@ -418,6 +419,7 @@ export class MockReportService {
     this.kb.reset();
     this.injector.get(KbCurationService).reset();
     this.injector.get(TicketLifecycleService).resetClock();
+    this.injector.get(LegalHoldService).reset();
     this.notifications.clear();
     this.auth.signOut();
     removeAllSnapreportKeys();

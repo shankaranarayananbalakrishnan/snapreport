@@ -1,32 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { IconComponent, IconName } from '../../shared/icon.component';
-import { SnapReportPanelService } from '../../services/snapreport-panel.service';
+import { ModalComponent } from '../../shared/modal.component';
+import { HostShellComponent, RowStyle } from '../host-shell/host-shell.component';
 import { IssueSimulatorService } from '../../services/issue-simulator.service';
 import { ToastService } from '../../services/toast.service';
+import { GuidedTourService } from '../../shared/guided-tour/guided-tour.service';
+import { TOUR_PROMPT_ENABLED } from '../../shared/guided-tour/tour-prompt';
+import { LegalHoldService, TOUR_PROMPT_KEY } from '../../services/legal-hold.service';
+import { HoldStatus, LegalHold } from '../../models/legal-hold.model';
+import { MOCK_MATTERS, TEMPLATES } from '../../data/legal-hold-mock';
 
-export type HoldStatus = 'Active' | 'Draft' | 'Released' | 'Pending Approval';
+export type { HoldStatus, LegalHold };
 export type HoldSortKey = 'name' | 'status' | 'matter' | 'team' | 'updated';
-export type RowStyle = 'Compact' | 'Comfortable';
-
-export interface RailItem {
-  label: string;
-  icon: IconName;
-  active?: boolean;
-}
-export interface LegalHold {
-  id: number;
-  task: string;
-  name: string;
-  status: HoldStatus;
-  matter: string;
-  team: string;
-  /** Five custodian counters: total, notified, acknowledged, pending, released. */
-  custodian: number[];
-  /** Five NCDS counters. */
-  ncds: number[];
-  updated: string;
-  starred: boolean;
-}
+export type { RowStyle };
 
 export const CUSTODIAN_STAT_ICONS: { icon: IconName; title: string }[] = [
   { icon: 'customers', title: 'Total custodians' },
@@ -41,19 +28,6 @@ export const NCDS_STAT_ICONS: { icon: IconName; title: string }[] = [
   { icon: 'shield', title: 'Preserved' },
   { icon: 'alert', title: 'Issues' },
   { icon: 'refresh', title: 'In progress' },
-];
-
-const RAIL_TOP: RailItem[] = [
-  { label: 'Matters', icon: 'folder' },
-  { label: 'Legal Holds', icon: 'shield', active: true },
-  { label: 'Interviews', icon: 'mic' },
-  { label: 'Project Management', icon: 'briefcase' },
-  { label: 'More', icon: 'dots' },
-];
-const RAIL_BOTTOM: RailItem[] = [
-  { label: 'Employees', icon: 'customers' },
-  { label: 'NCDS', icon: 'network' },
-  { label: 'More', icon: 'dots' },
 ];
 
 type Seed = [string, string, HoldStatus, string, string, string, number[], number[]];
@@ -93,33 +67,25 @@ const HOLDS: LegalHold[] = SEEDS.map((s, i) => ({
   selector: 'sr-product-dashboard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, HostShellComponent, ModalComponent],
   templateUrl: './product-dashboard.component.html',
   styleUrl: './product-dashboard.component.scss',
 })
 export class ProductDashboardComponent {
-  private readonly toast = inject(ToastService);
-  protected readonly panel = inject(SnapReportPanelService);
   protected readonly sim = inject(IssueSimulatorService);
+  private readonly legalHolds = inject(LegalHoldService);
+  private readonly router = inject(Router);
+  private readonly tour = inject(GuidedTourService);
 
-  protected readonly railTop = RAIL_TOP;
-  protected readonly railBottom = RAIL_BOTTOM;
+  /** First-time prompt: shown once, then remembered in localStorage. */
+  readonly promptOpen = signal(this.shouldPrompt());
+
   protected readonly custodianIcons = CUSTODIAN_STAT_ICONS;
   protected readonly ncdsIcons = NCDS_STAT_ICONS;
-  protected readonly statusFilters: ('All' | HoldStatus)[] = ['All', 'Active', 'Draft', 'Pending Approval', 'Released'];
-  protected readonly timezones = ['(UTC-05:00) Eastern Time', '(UTC-08:00) Pacific Time', '(UTC+00:00) London', '(UTC+05:30) India'];
-  protected readonly pageSizes = [10, 16, 25, 50];
-  protected readonly rowStyles: RowStyle[] = ['Compact', 'Comfortable'];
-  protected readonly nowLabel = new Date().toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  protected readonly statusFilters: ('All' | HoldStatus)[] = ['All', 'Planned', 'Issued', 'Active', 'Draft', 'Pending Approval', 'Released'];
+  protected readonly matters = MOCK_MATTERS;
+  protected readonly templates = TEMPLATES;
 
-  readonly userMenuOpen = signal(false);
-  readonly prefsOpen = signal(false);
   readonly viewMode = signal<'list' | 'chart'>('list');
   readonly statusFilter = signal<'All' | HoldStatus>('All');
   readonly search = signal('');
@@ -128,14 +94,27 @@ export class ProductDashboardComponent {
   readonly sortDir = signal<'asc' | 'desc'>('desc');
   readonly starred = signal<ReadonlySet<number>>(new Set(HOLDS.filter((h) => h.starred).map((h) => h.id)));
 
+  /** Create legal hold modal state. */
+  readonly createOpen = signal(false);
+  readonly matterQuery = signal('');
+  readonly matterChoice = signal('');
+  readonly matterListOpen = signal(false);
+  readonly template = signal(TEMPLATES[0]);
+  readonly createTouched = signal(false);
+  readonly filteredMatters = computed(() => {
+    const q = this.matterQuery().trim().toLowerCase();
+    return MOCK_MATTERS.filter((m) => !q || m.name.toLowerCase().includes(q));
+  });
+
   readonly holds = computed(() => {
     const filter = this.statusFilter();
     const q = this.search().trim().toLowerCase();
     const key = this.sortKey();
     const dir = this.sortDir() === 'asc' ? 1 : -1;
-    return HOLDS.filter((h) => filter === 'All' || h.status === filter)
-      .filter((h) => !q || `${h.task} ${h.name} ${h.matter} ${h.team}`.toLowerCase().includes(q))
-      .sort((a, b) => String(a[key]).localeCompare(String(b[key])) * dir);
+    const match = (h: LegalHold) =>
+      (filter === 'All' || h.status === filter) && (!q || `${h.task} ${h.name} ${h.matter} ${h.team}`.toLowerCase().includes(q));
+    const seeds = HOLDS.filter(match).sort((a, b) => String(a[key]).localeCompare(String(b[key])) * dir);
+    return [...this.legalHolds.created().filter(match), ...seeds];
   });
 
   readonly statusCounts = computed(() => {
@@ -146,31 +125,69 @@ export class ProductDashboardComponent {
     return [...counts.entries()].map(([status, count]) => ({ status, count, pct: Math.round((count / this.holds().length) * 100) }));
   });
 
-  /** Opens the overlay panel. Falls back to the toolbar button when the trigger is gone (e.g. closed menu). */
-  openPanel(trigger: EventTarget | null, fallback?: HTMLElement): void {
-    this.userMenuOpen.set(false);
-    this.panel.open({ trigger: trigger instanceof HTMLElement ? trigger : fallback });
-  }
-
-  toggleUserMenu(): void {
-    this.userMenuOpen.update((v) => !v);
-  }
-
-  togglePrefs(): void {
-    this.prefsOpen.update((v) => !v);
-  }
+  private readonly toast = inject(ToastService);
 
   demoAction(name: string): void {
-    this.userMenuOpen.set(false);
     this.toast.show(`${name} is not available yet`, { kind: 'info' });
   }
 
-  /** Absolute URL of the portal login for this document; works under ng serve, file:// and static hosting. */
-  protected readonly portalHref = `${window.location.href.split('#')[0].split('?')[0]}#/portal/login`;
+  protected issuedOn(h: LegalHold): string {
+    return h.issuedOn || '�';
+  }
 
-  signOut(): void {
-    this.userMenuOpen.set(false);
-    this.toast.show('Sign out is not available here.', { kind: 'info' });
+  private shouldPrompt(): boolean {
+    if (!inject(TOUR_PROMPT_ENABLED)) return false;
+    try {
+      if (localStorage.getItem(TOUR_PROMPT_KEY)) return false;
+      localStorage.setItem(TOUR_PROMPT_KEY, '1');
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
+  startTour(): void {
+    this.promptOpen.set(false);
+    this.tour.start();
+  }
+
+  openCreate(): void {
+    this.matterQuery.set('');
+    this.matterChoice.set('');
+    this.matterListOpen.set(false);
+    this.template.set(TEMPLATES[0]);
+    this.createTouched.set(false);
+    this.createOpen.set(true);
+  }
+
+  closeCreate(): void {
+    this.createOpen.set(false);
+  }
+
+  onMatterInput(event: Event): void {
+    this.matterQuery.set((event.target as HTMLInputElement).value);
+    this.matterChoice.set('');
+    this.matterListOpen.set(true);
+  }
+
+  pickMatter(name: string): void {
+    this.matterChoice.set(name);
+    this.matterQuery.set(name);
+    this.matterListOpen.set(false);
+  }
+
+  onTemplate(event: Event): void {
+    this.template.set((event.target as HTMLSelectElement).value);
+  }
+
+  /** Next stays disabled until a matter is chosen; clicking it early only shows the validation message. */
+  createNext(): void {
+    this.createTouched.set(true);
+    const matter = this.matterChoice();
+    if (!matter) return;
+    this.legalHolds.context.set({ matter, template: this.template() });
+    this.createOpen.set(false);
+    void this.router.navigateByUrl('/legal-holds/new');
   }
 
   onFilterChange(event: Event): void {
@@ -179,10 +196,6 @@ export class ProductDashboardComponent {
 
   onSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
-  }
-
-  onRowStyle(event: Event): void {
-    this.rowStyle.set((event.target as HTMLSelectElement).value as RowStyle);
   }
 
   toggleStar(id: number): void {

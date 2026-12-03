@@ -1,0 +1,80 @@
+<div class="shell">
+  <aside class="rail" aria-label="Product navigation">
+    <ul>
+      @for (item of railTop; track item.label) {
+        <li>
+          <button type="button" class="rail-item" [class.active]="item.active" [attr.aria-current]="item.active ? 'page' : null" (click)="onRail(item)">
+            <sr-icon [name]="item.icon" [size]="20" />
+            <span>{{ item.label }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+    <ul class="rail-bottom">
+      @for (item of railBottom; track $index) {
+        <li>
+          <button type="button" class="rail-item" (click)="demoAction(item.label)">
+            <sr-icon [name]="item.icon" [size]="20" />
+            <span>{{ item.label }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </aside>
+
+  <header class="topbar">
+    <button type="button" class="top-icon" aria-label="Apps" (click)="demoAction('Apps')"><sr-icon name="grid" [size]="20" /></button>
+    <span class="app-title">E-Discovery</span>
+    <span class="view-badge">Default · Modern View</span>
+    <label class="switch">
+      <input type="checkbox" role="switch" (change)="demoAction('Classic View')" />
+      <span class="track" aria-hidden="true"></span>
+      <span>Switch to Classic View</span>
+    </label>
+    <div class="spacer"></div>
+    <button type="button" class="top-icon" aria-label="Home" (click)="demoAction('Home')"><sr-icon name="home" [size]="18" /></button>
+    <button #reportBtn type="button" class="top-icon report-btn" aria-label="Report a problem" title="Report a problem" [class.active]="panel.state() === 'open'" [attr.aria-pressed]="panel.state() === 'open'" (click)="openPanel(null, reportBtn)"><sr-icon name="flag" [size]="18" /></button>
+    <div class="help">
+      <button type="button" class="top-icon" aria-label="Help" aria-haspopup="menu" [attr.aria-expanded]="helpOpen()" (click)="helpOpen.set(!helpOpen())"><sr-icon name="help" [size]="18" /></button>
+      @if (helpOpen()) {
+        <div class="menu help-menu" role="menu">
+          <button type="button" role="menuitem" (click)="startTour()">Take the Create Legal Hold tour</button>
+        </div>
+      }
+    </div>
+    <span class="wordmark" aria-label="exterro">exterro<span class="dot">.</span></span>
+    <div class="user">
+      <button #avatarBtn type="button" class="avatar" aria-haspopup="menu" aria-label="Account menu" [attr.aria-expanded]="userMenuOpen()" (click)="toggleUserMenu()">EU</button>
+      @if (userMenuOpen()) {
+        <div class="menu" role="menu">
+          <div class="who">
+            <strong>Exterro User</strong>
+            <span>exterro.user&#64;exterro.com</span>
+            <span>Senior Associate UI DEV</span>
+            <span class="chip">{{ nowLabel }}</span>
+          </div>
+          <button type="button" role="menuitem" (click)="demoAction('My profile')">My profile</button>
+          <button type="button" role="menuitem" [attr.aria-expanded]="prefsOpen()" (click)="togglePrefs()">User preferences</button>
+          @if (prefsOpen()) {
+            <div class="prefs">
+              <label>Timezone
+                <select>@for (t of timezones; track t) { <option>{{ t }}</option> }</select>
+              </label>
+              <label>Entries per page
+                <select>@for (p of pageSizes; track p) { <option [selected]="p === 16">{{ p }}</option> }</select>
+              </label>
+              <label>Table Row Style
+                <select [value]="rowStyle()" (change)="onRowStyle($event)">@for (r of rowStyles; track r) { <option [value]="r">{{ r }}</option> }</select>
+              </label>
+            </div>
+          }
+          <button type="button" role="menuitem" (click)="demoAction('Change password')">Change password</button>
+          <a role="menuitem" class="portal-link" [href]="portalHref" target="_blank" rel="noopener">Go to Customer Portal</a>
+          <button type="button" role="menuitem" (click)="signOut()">Sign out</button>
+        </div>
+      }
+    </div>
+  </header>
+
+  <ng-content />
+</div>

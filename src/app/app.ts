@@ -9,6 +9,7 @@ import { SnapReportPanelComponent } from './components/snapreport-panel/snaprepo
 import { DemoControlsComponent } from './components/demo-controls/demo-controls.component';
 import { SnapReportPanelService } from './services/snapreport-panel.service';
 import { ToastHostComponent } from './shared/toast-host.component';
+import { GuidedTourComponent } from './shared/guided-tour/guided-tour.component';
 @Component({
   selector: 'app-root',
   imports: [
@@ -18,6 +19,7 @@ import { ToastHostComponent } from './shared/toast-host.component';
     PanelPillComponent,
     RecordingBarComponent,
     DemoControlsComponent,
+    GuidedTourComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss'

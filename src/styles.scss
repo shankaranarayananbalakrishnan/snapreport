@@ -222,3 +222,25 @@ body.sr-capturing sr-snapreport-panel,
 body.sr-capturing app-panel-pill {
   visibility: hidden !important;
 }
+
+/* Guided tour: hide the SnapReport overlay and demo controls while it runs. */
+body.sr-touring sr-snapreport-panel,
+body.sr-touring app-panel-pill,
+body.sr-touring sr-demo-controls {
+  display: none !important;
+}
+body.sr-touring [data-tour] [role='listbox'],
+body.sr-touring [data-tour] [role='menu'] {
+  z-index: 10010;
+}
+
+/* Guided tour: hide the SnapReport overlay and demo controls while it runs. */
+body.sr-touring sr-snapreport-panel,
+body.sr-touring app-panel-pill,
+body.sr-touring sr-demo-controls {
+  display: none !important;
+}
+body.sr-touring [data-tour] [role='listbox'],
+body.sr-touring [data-tour] [role='menu'] {
+  z-index: 10010;
+}
