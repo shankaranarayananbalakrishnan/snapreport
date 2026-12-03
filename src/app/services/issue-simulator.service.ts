@@ -12,9 +12,9 @@ export const SIMULATOR_MENU: { id: SimulatedIssue; label: string }[] = [
   { id: 'jsError', label: 'JavaScript error' },
 ];
 
-export const API_SYNC_URL = '/api/legal-holds/sync.json';
+export const API_SYNC_URL = 'api/legal-holds/sync.json';
 export const OFFLINE_URL = 'http://10.255.255.1/api/ping';
-export const SLOW_ASSET_URL = '/favicon.ico';
+export const SLOW_ASSET_URL = 'favicon.ico';
 export const TIMEOUT_MS = 3000;
 export const RETRY_DISABLED_MS = 5000;
 export const SLOW_MS = 6000;

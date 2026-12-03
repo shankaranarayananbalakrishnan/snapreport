@@ -320,6 +320,17 @@ Known `file://` limitations:
 - Some browsers restrict IndexedDB or localStorage on `file://` origins, and storage is not shared with the `ng serve` origin. The app falls back to in-memory behavior where storage is unavailable.
 - Middle-click or "open in new tab" on in-app router links may open the folder instead of the page, because of the relative base href. Use the in-page click.
 
+## Deploy to GitHub Pages
+
+1. In the repository, open **Settings > Pages** and set **Source** to **GitHub Actions**.
+2. Push to `main` (or run the "Deploy to GitHub Pages" workflow manually). The workflow in `.github/workflows/deploy-pages.yml` builds with `--base-href ./` and publishes `dist/snapreport/browser`.
+3. Open https://shankaranarayananbalakrishnan.github.io/snapreport/ (add `?reset=1` to reset demo data).
+
+Notes:
+- GitHub Pages serves over HTTPS, so browser screen capture (`getDisplayMedia`) works.
+- Data is stored per browser (localStorage and IndexedDB). Nothing is shared between users or devices.
+- There is no backend. The simulated API failure in the issue simulator is a real request that fails by design.
+
 ## Resolution report
 
 Staff resolve a ticket from the portal with the **Resolve ticket** dialog: root cause (RCA), category, fix description, files changed, fix version, optional PR link and preventive actions. With *Notify client and request confirmation* on, the ticket moves to Waiting for Customer and a public fix comment is posted. Otherwise it is Resolved and KB curation starts. Clients see only the fix description, fix version and resolved date. The RCA, files, PR link and preventive actions stay Exterro-only, and files changed never enter KB articles.
