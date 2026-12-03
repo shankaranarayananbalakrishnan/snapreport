@@ -27,7 +27,8 @@ import { IconComponent } from './icon.component';
     .host {
       position: fixed;
       right: var(--sr-space-4);
-      bottom: var(--sr-space-4);
+      /* Above the bottom-right SnapReport bubble (16px + 44px + gap). */
+      bottom: 76px;
       z-index: 1100;
       display: flex;
       flex-direction: column;

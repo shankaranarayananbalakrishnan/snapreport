@@ -333,9 +333,18 @@ button {
     border-color: $purple;
   }
 }
-.report-btn.active {
-  background: $navy-2;
+.top-icon.report-btn {
+  background: #6b4fd8;
   color: #fff;
+  &:hover,
+  &:focus-visible {
+    background: #5a3fc4;
+  }
+}
+.top-icon.report-btn.active {
+  background: #5a3fc4;
+  color: #fff;
+  box-shadow: 0 0 0 2px #b9a8f5;
 }
 :focus-visible {
   outline: 2px solid $purple;

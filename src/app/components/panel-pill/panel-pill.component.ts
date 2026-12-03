@@ -38,7 +38,7 @@ import { SnapReportPanelService } from '../../services/snapreport-panel.service'
           (click)="openPanel($event)"
         >
           <ng-container *ngTemplateOutlet="icon" />
-          <span class="label expand">Report a problem</span>
+          <span class="label">Report a problem</span>
           @if (badge() > 0) {
             <span class="badge" data-testid="pill-badge">{{ badge() }}</span>
           }
@@ -55,8 +55,8 @@ import { SnapReportPanelService } from '../../services/snapreport-panel.service'
     .pill {
       position: fixed;
       right: var(--sr-space-4);
-      /* Clears the dashboard help button (bottom 24px, 52px tall) so the two never overlap. */
-      bottom: 88px;
+      /* Floats over page content like a chat widget; no space is reserved for it. */
+      bottom: 16px;
       z-index: 950;
       max-width: calc(100vw - 32px);
       display: inline-flex;
@@ -82,17 +82,8 @@ import { SnapReportPanelService } from '../../services/snapreport-panel.service'
       outline-offset: 2px;
       box-shadow: 0 0 0 5px var(--sr-primary-dark);
     }
-    .expand {
-      max-width: 0;
-      overflow: hidden;
+    .closed .label {
       white-space: nowrap;
-      opacity: 0;
-      transition: max-width var(--sr-transition), opacity var(--sr-transition);
-    }
-    .closed:hover .expand,
-    .closed:focus-visible .expand {
-      max-width: 160px;
-      opacity: 0.95;
     }
     .badge {
       min-width: 20px;
@@ -141,12 +132,20 @@ import { SnapReportPanelService } from '../../services/snapreport-panel.service'
         opacity: 0.4;
       }
     }
+    @media (max-width: 600px) {
+      .pill .name,
+      .pill .label {
+        display: none;
+      }
+      .pill {
+        padding: 8px 12px;
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       .busy .icon {
         animation: none;
       }
-      .pill,
-      .expand {
+      .pill {
         transition: none;
       }
     }
