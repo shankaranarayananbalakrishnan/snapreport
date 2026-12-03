@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { actionLinesOf } from './action-recorder.service';
 import { DiagnosticAttachment } from '../models/report.model';
 import {
   AiPriority,
@@ -106,6 +107,10 @@ export class RiskAnalysisService {
         failed += Number(a.meta?.['failedRequests'] ?? 0) || 0;
         has5xx ||= /\b5\d\d\b/.test(String(a.meta?.['topFailure'] ?? ''));
       }
+    }
+    const recentError = actionLinesOf(input.attachments).some((l) => / error: /.test(l));
+    if (recentError) {
+      add('Recent error', 5, 'An error was recorded in the recent actions.');
     }
     if (failed > 0) {
       add('Failed requests', 5, `${failed} failed network request(s) in the HAR.`);

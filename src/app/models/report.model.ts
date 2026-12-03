@@ -1,6 +1,6 @@
 import { SearchResult } from './knowledge-article.model';
 
-export type AttachmentKind = 'screenshot' | 'har' | 'video';
+export type AttachmentKind = 'screenshot' | 'har' | 'video' | 'actions';
 
 export interface DiagnosticAttachment {
   id: string;
@@ -14,12 +14,13 @@ export interface DiagnosticAttachment {
   /** Assets path, screenshots only. */
   previewUrl?: string;
   /** HAR: entries, domains, failedRequests, durationMs, redacted, topFailure. */
+  /** Actions: entries, durationMs, actionList (redacted lines, JSON text). */
   meta: Record<string, string | number | boolean>;
   /** False only for a real screenshot grabbed with the user's permission; otherwise the UI shows a "Simulated" label. */
   simulated: boolean;
   /** True when the screenshot is a real capture (previewUrl is a data URL, never persisted). */
   live?: boolean;
-  /** HAR only: the real HAR 1.2 JSON, in memory for the session. Never persisted with tickets. */
+  /** HAR (and recent actions) only: the real JSON, in memory for the session. Never persisted with tickets. */
   harJson?: string;
   /** True when the binary is saved in the IndexedDB attachment store (previewUrl/harJson are not persisted then). */
   stored?: boolean;
@@ -30,6 +31,8 @@ export interface ConsentChoice {
   har: boolean;
   /** Screen recording (video). Optional so older callers keep working. */
   video?: boolean;
+  /** Recent actions (clicks, page changes, error messages; never typed text). */
+  actions?: boolean;
 }
 
 export interface ReportDraft {

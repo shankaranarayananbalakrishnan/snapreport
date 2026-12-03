@@ -85,6 +85,30 @@ export function buildRealHarAttachment(
   };
 }
 
+/** Builds a recent-actions JSON attachment from the redacted action buffer. */
+export function buildActionsAttachment(
+  data: { json: string; sizeBytes: number; entries: number; durationMs: number; lines: string[] },
+  now: Date = new Date(),
+): DiagnosticAttachment {
+  return {
+    id: `att-actions-${now.getTime()}`,
+    kind: 'actions',
+    fileName: `recent-actions_${formatTimestamp(now)}.json`,
+    sizeBytes: data.sizeBytes,
+    capturedAt: now.toISOString(),
+    mimeType: 'application/json',
+    meta: {
+      entries: data.entries,
+      durationMs: data.durationMs,
+      redacted: true,
+      actionList: JSON.stringify(data.lines),
+    },
+    simulated: false,
+    live: true,
+    harJson: data.json,
+  };
+}
+
 /** Builds a real screen recording attachment. The object URL is never persisted. */
 export function buildVideoAttachment(
   video: { url: string; sizeBytes: number; durationMs: number; mimeType: string },

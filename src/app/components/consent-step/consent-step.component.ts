@@ -83,6 +83,18 @@ const FOCUSABLE =
                 </span>
                 <span class="desc sr-muted" title="Record up to 60 s while you reproduce it">Record up to 60 s while you reproduce it</span>
               </label>
+              <label class="toggle" [class.on]="actionsConsent()">
+                <span class="row">
+                  <sr-icon name="file" [size]="16" />
+                  <strong>Recent actions</strong>
+                  <input
+                    type="checkbox"
+                    [checked]="actionsConsent()"
+                    (change)="actionsConsent.set(!actionsConsent())"
+                  />
+                </span>
+                <span class="desc sr-muted" title="Your last clicks and page changes (no typed text)">Your last clicks and page changes (no typed text)</span>
+              </label>
             </div>
 
             <div class="upload">
@@ -111,7 +123,10 @@ const FOCUSABLE =
             <section class="privacy" aria-labelledby="privacy-title">
               <h3 id="privacy-title"><sr-icon name="shield" /> Privacy</h3>
               <ul>
-                <li><strong>What is collected:</strong> only the items you select above.</li>
+                <li>
+                  <strong>What is collected:</strong> only the items you select above. Recent actions
+                  (clicks, page changes and error messages, never what you type) may be collected with them.
+                </li>
                 <li>
                   <strong>Who sees it:</strong> you can review and remove attachments before
                   anything is submitted. Only the support team sees what you submit.
@@ -195,7 +210,7 @@ const FOCUSABLE =
             <ul class="chips" aria-label="Attached diagnostics">
               @for (a of attachments(); track a.id) {
                 <li class="chip">
-                  <sr-icon [name]="a.kind === 'har' ? 'network' : 'camera'" />
+                  <sr-icon [name]="a.kind === 'har' ? 'network' : a.kind === 'actions' ? 'file' : 'camera'" />
                   <span>{{ a.fileName }}</span>
                   <span class="sim">{{ chipLabel(a) }}</span>
                   <button type="button" class="btn" [attr.aria-label]="'Download ' + a.fileName" (click)="download(a)">
@@ -494,6 +509,7 @@ export class ConsentStepComponent implements OnDestroy {
   readonly screenshotConsent = signal(false);
   readonly harConsent = signal(false);
   readonly videoConsent = signal(false);
+  readonly actionsConsent = signal(true);
   readonly notes = signal<string[]>([]);
   readonly progress = signal(0);
   readonly statusText = signal('');
@@ -506,7 +522,7 @@ export class ConsentStepComponent implements OnDestroy {
   readonly uploaded = signal<DiagnosticAttachment | null>(null);
   readonly uploadError = signal<string | null>(null);
   protected readonly anyToggle = computed(
-    () => this.screenshotConsent() || this.harConsent() || this.videoConsent(),
+    () => this.screenshotConsent() || this.harConsent() || this.videoConsent() || this.actionsConsent(),
   );
   readonly showPreview = signal(false);
   readonly sharePreview = computed<SharePreview | null>(() =>
@@ -515,6 +531,7 @@ export class ConsentStepComponent implements OnDestroy {
           screenshot: this.screenshotConsent(),
           har: this.harConsent(),
           video: this.videoConsent(),
+          actions: this.actionsConsent(),
         })
       : null,
   );
@@ -568,6 +585,9 @@ export class ConsentStepComponent implements OnDestroy {
   protected chipLabel(a: DiagnosticAttachment): string {
     if (a.kind === 'video') {
       return 'Screen recording (captured with your permission)';
+    }
+    if (a.kind === 'actions') {
+      return 'Recent actions (no typed text)';
     }
     if (a.kind === 'har') {
       return a.simulated ? 'Network log (HAR)' : 'Network log (HAR) captured from this page';
@@ -624,6 +644,7 @@ export class ConsentStepComponent implements OnDestroy {
         screenshot: this.screenshotConsent(),
         har: this.harConsent(),
         video: this.videoConsent(),
+        actions: this.actionsConsent(),
       })
       .subscribe({
         next: (p) => {
@@ -638,6 +659,7 @@ export class ConsentStepComponent implements OnDestroy {
                   screenshot: true,
                   har: this.harConsent(),
                   ...(this.videoConsent() ? { video: true } : {}),
+                  ...(this.actionsConsent() ? { actions: true } : {}),
                 },
                 all,
               );

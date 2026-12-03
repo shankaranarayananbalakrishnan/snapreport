@@ -29,6 +29,9 @@ export function attachmentDownloadName(a: DiagnosticAttachment): string {
   if (a.kind === 'har') {
     return base + '.har';
   }
+  if (a.kind === 'actions') {
+    return base + '.json';
+  }
   if (a.kind === 'video') {
     return base + '.webm';
   }
@@ -119,6 +122,8 @@ export async function downloadAttachment(
         </div>
       } @else if (attachment().kind === 'video') {
         <div class="thumb"><sr-icon name="camera" [size]="28" /></div>
+      } @else if (attachment().kind === 'actions') {
+        <div class="thumb har"><sr-icon name="file" [size]="28" /></div>
       } @else {
         <div class="thumb har"><sr-icon name="network" [size]="28" /></div>
       }
@@ -133,6 +138,9 @@ export async function downloadAttachment(
             <span>{{ attachment().meta['entries'] }} entries</span>
             <span>{{ attachment().meta['failedRequests'] }} failed</span>
           }
+          @if (attachment().kind === 'actions') {
+            <span>{{ attachment().meta['entries'] }} actions</span>
+          }
           @if (attachment().kind === 'video' && durationLabel(); as d) {
             <span>{{ d }}</span>
           }
@@ -144,6 +152,13 @@ export async function downloadAttachment(
           } @else {
             <p class="note sr-muted">Recording available in original session only</p>
           }
+        }
+        @if (attachment().kind === 'actions' && actionLines().length) {
+          <ul class="actions" aria-label="Recent actions">
+            @for (l of actionLines(); track $index) {
+              <li>{{ l }}</li>
+            }
+          </ul>
         }
         @if (missing()) {
           <p class="note sr-muted" role="status">File no longer available</p>
@@ -258,6 +273,14 @@ export async function downloadAttachment(
       margin: var(--sr-space-2) 0 0;
       font-size: 12px;
     }
+    .actions {
+      margin: var(--sr-space-2) 0 0;
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--sr-text-secondary);
+      max-height: 96px;
+      overflow: auto;
+    }
     .dl {
       display: inline-flex;
       align-items: center;
@@ -321,12 +344,26 @@ export class AttachmentCardComponent {
     if (a.kind === 'video') {
       return 'Screen recording (captured with your permission)';
     }
+    if (a.kind === 'actions') {
+      return 'Recent actions (no typed text)';
+    }
     if (a.kind === 'har') {
       return a.simulated ? 'Network log (HAR)' : 'Network log (HAR) captured from this page';
     }
     return a.live && (a.previewUrl || a.stored)
       ? 'Live screenshot (captured with your permission)'
       : 'Screenshot';
+  });
+
+  /** Compact preview lines for a recent-actions attachment (safe for older tickets). */
+  protected readonly actionLines = computed((): string[] => {
+    try {
+      const raw = this.attachment().meta['actionList'];
+      const list: unknown = typeof raw === 'string' ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string').slice(-8) : [];
+    } catch {
+      return [];
+    }
   });
 
   protected readonly durationLabel = computed(() => {

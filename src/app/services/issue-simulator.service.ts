@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { ActionRecorderService } from './action-recorder.service';
 import { NetworkRecorderService } from './network-recorder.service';
 
 export type SimulatedIssue = 'api500' | 'timeout' | 'error' | 'slow' | 'session' | 'jsError';
@@ -23,6 +24,7 @@ export const SLOW_MS = 6000;
 @Injectable({ providedIn: 'root' })
 export class IssueSimulatorService {
   private readonly recorder = inject(NetworkRecorderService);
+  private readonly actions = inject(ActionRecorderService);
   private timers: ReturnType<typeof setTimeout>[] = [];
   private aborter: AbortController | null = null;
   private generation = 0;
@@ -36,6 +38,7 @@ export class IssueSimulatorService {
   readonly crashId = signal('');
 
   run(issue: SimulatedIssue): void {
+    this.actions.record('simulated', `Simulated issue: ${SIMULATOR_MENU.find((m) => m.id === issue)?.label ?? issue}`);
     switch (issue) {
       case 'api500':
         this.syncError.set('Legal hold sync failed (HTTP 500). Error E-5521.');

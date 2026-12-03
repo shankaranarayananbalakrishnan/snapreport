@@ -2,6 +2,7 @@ import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalE
 import { provideRouter, withHashLocation } from '@angular/router';
 
 import { routes } from './app.routes';
+import { ActionRecorderService } from './services/action-recorder.service';
 import { NetworkRecorderService } from './services/network-recorder.service';
 
 export const appConfig: ApplicationConfig = {
@@ -9,5 +10,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withHashLocation()),
     provideAppInitializer(() => inject(NetworkRecorderService).start()),
+    provideAppInitializer(() => inject(ActionRecorderService).start()),
   ]
 };

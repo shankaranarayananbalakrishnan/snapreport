@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { SAMPLE_HAR_CONTEXT, SAMPLE_SCREENSHOT_CONTEXT } from '../data/mock-diagnostics';
 import { ConsentChoice } from '../models/report.model';
 import { ContextItem, SharePreview } from '../models/share-preview.model';
+import { ActionRecorderService } from './action-recorder.service';
 import { NetworkRecorderService } from './network-recorder.service';
 import { RedactionService } from './redaction.service';
 
@@ -9,6 +10,7 @@ import { RedactionService } from './redaction.service';
 export class ContextCaptureService {
   private readonly redaction = inject(RedactionService);
   private readonly network = inject(NetworkRecorderService);
+  private readonly actions = inject(ActionRecorderService);
 
   /**
    * Builds the simulated share preview. Only consented kinds produce items, and only
@@ -40,8 +42,49 @@ export class ContextCaptureService {
         ),
       );
     }
+    if (consent.actions) {
+      const lines = this.actionLines(8);
+      items.push(
+        this.buildItem(
+          'ctx-actions',
+          'Recent actions (clicks, page changes, error messages; never typed text)',
+          'actions',
+          lines.length ? lines.join('\n') : 'No recent actions recorded yet.',
+        ),
+      );
+    }
     const totalRedactions = items.reduce((sum, item) => sum + item.redactionCount, 0);
     return { items, totalRedactions, simulated: true };
+  }
+
+  /** Last max recorded actions as plain lines (unredacted; callers redact). */
+  actionLines(max = 50): string[] {
+    return this.actions
+      .entries()
+      .slice(-max)
+      .map((e) => ` [] `);
+  }
+
+  /** Snapshots the action buffer, redacted. Null when nothing was recorded. */
+  buildActions(): { json: string; sizeBytes: number; entries: number; durationMs: number; lines: string[] } | null {
+    const list = this.actions.entries();
+    if (list.length === 0) {
+      return null;
+    }
+    const red = (s: string): string => this.redaction.redact(s).text;
+    const entries = list.map((e) => ({
+      timestamp: new Date(e.at).toISOString(),
+      type: e.type,
+      description: red(e.description),
+    }));
+    const json = JSON.stringify({ recentActions: entries }, null, 2);
+    return {
+      json,
+      sizeBytes: new Blob([json]).size,
+      entries: entries.length,
+      durationMs: list[list.length - 1].at - list[0].at,
+      lines: entries.map((e) => ` : `),
+    };
   }
 
   private buildItem(

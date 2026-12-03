@@ -2,6 +2,7 @@ import { Injectable, Injector, Signal, computed, inject, signal } from '@angular
 import { Observable, concat, defer, from, map, of, switchMap, throwError, timer } from 'rxjs';
 import { LiveScreenshot, ScreenCaptureService } from './screen-capture.service';
 import {
+  buildActionsAttachment,
   buildRealHarAttachment,
   buildScreenshotAttachment,
   buildVideoAttachment,
@@ -162,7 +163,7 @@ export class MockReportService {
    */
   captureDiagnostics(consent: ConsentChoice): Observable<CaptureProgress> {
     return defer(() => {
-      if (!consent.screenshot && !consent.har && !consent.video) {
+      if (!consent.screenshot && !consent.har && !consent.video && !consent.actions) {
         return throwError(() => new Error('Consent to at least one diagnostic is required.'));
       }
       const labels: string[] = [];
@@ -179,12 +180,16 @@ export class MockReportService {
       if (consent.video) {
         labels.push('Screen recording finished...');
       }
+      if (consent.actions) {
+        labels.push('Packaging recent actions...');
+      }
       labels.push('Finalising attachments...');
 
       const snapshot: ConsentChoice = {
         screenshot: consent.screenshot,
         har: consent.har,
         ...(consent.video ? { video: true } : {}),
+        ...(consent.actions ? { actions: true } : {}),
       };
       const grab$ = consent.screenshot
         ? defer(() => from(this.screen.capture()))
@@ -252,6 +257,14 @@ export class MockReportService {
             bundle.push(buildVideoAttachment(rec.video, now));
           } else {
             notes.push(rec?.note ?? 'No video was recorded.');
+          }
+        }
+        if (snapshot.actions) {
+          const acts = this.contextCapture.buildActions();
+          if (acts) {
+            bundle.push(buildActionsAttachment(acts, now));
+          } else {
+            notes.push('No recent actions were recorded.');
           }
         }
         this.store.setConsentAndAttachments(snapshot, bundle);

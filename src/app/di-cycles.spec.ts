@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
+import { ActionRecorderService } from './services/action-recorder.service';
 import { AiAssistantService } from './services/ai-assistant.service';
 import { KbCurationService } from './services/kb-curation.service';
 import { MockReportService } from './services/mock-report.service';
@@ -22,6 +23,7 @@ const ROOT_SERVICES = [
   ScreenCaptureService,
   ScreenRecorderService,
   NetworkRecorderService,
+  ActionRecorderService,
   KbCurationService,
   TicketLifecycleService,
   TicketPortalService,

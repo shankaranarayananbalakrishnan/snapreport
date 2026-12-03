@@ -120,7 +120,7 @@ import { ConsentStepComponent } from '../consent-step/consent-step.component';
                               <span class="atts">
                                 @for (a of attachments(); track a.id) {
                                   <span class="att">
-                                    <sr-icon [name]="a.kind === 'har' ? 'network' : 'camera'" [size]="12" />
+                                    <sr-icon [name]="a.kind === 'har' ? 'network' : a.kind === 'actions' ? 'file' : 'camera'" [size]="12" />
                                     {{ a.fileName }}
                                     <button type="button" class="att-dl" [attr.aria-label]="'Download ' + a.fileName" (click)="dl(a)">
                                       <sr-icon name="download" [size]="12" /> Download
@@ -164,7 +164,7 @@ import { ConsentStepComponent } from '../consent-step/consent-step.component';
                             @if (it.previewUrl) {
                               <img class="thumb" [src]="it.previewUrl" alt="Screenshot preview" />
                             } @else {
-                              <sr-icon [name]="it.kind === 'har' ? 'network' : 'camera'" [size]="12" />
+                              <sr-icon [name]="it.kind === 'har' ? 'network' : it.kind === 'actions' ? 'file' : 'camera'" [size]="12" />
                             }
                             {{ it.fileName }} ({{ kb(it.sizeBytes) }})
                             <button type="button" class="att-dl" [attr.aria-label]="'Download ' + it.fileName" (click)="dlByName(it.fileName)">

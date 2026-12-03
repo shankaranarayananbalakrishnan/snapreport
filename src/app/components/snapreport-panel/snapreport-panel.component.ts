@@ -548,7 +548,7 @@ export class SnapReportPanelComponent implements OnDestroy {
       trigger.focus();
       return;
     }
-    const fallback = this.doc.querySelector<HTMLElement>('.report-btn, .avatar');
+    const fallback = this.doc.querySelector<HTMLElement>('app-panel-pill button, .report-btn, .avatar');
     if (visible(fallback)) {
       fallback.focus();
       return;

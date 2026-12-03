@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { actionLinesOf } from './action-recorder.service';
 import { firstValueFrom } from 'rxjs';
 import { DiagnosticAttachment, ReportDraft } from '../models/report.model';
 import {
@@ -498,7 +499,7 @@ export class AiAssistantService {
       const impact = `${blocking ? 'Blocking' : 'Not stated'}; affects ${
         { me: 'one user', team: 'a team', everyone: 'everyone in the organisation' }[affected ?? 'me']
       }`;
-      const description = [
+      let description = [
         `Summary: ${this.issue}`,
         ...(this.tried && this.articleId ? [`Tried ${this.articleId}: did not fix`] : []),
         `Context from chat: ${this.extra.length ? this.extra.join('; ') : 'None provided'} (area: ${area})`,
@@ -508,6 +509,10 @@ export class AiAssistantService {
       ]
         .join('\n')
         .slice(0, 2000);
+      const steps = actionLinesOf(attachments).slice(-5);
+      if (steps.length) {
+        description += '\n\nRecent actions (steps to reproduce):\n' + steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
+      }
       let title = this.issue.split(/[.!?\n]/)[0].trim().slice(0, 120);
       if (title.length < 5) title = `Issue report: ${category}`;
       const team = analysis.risk.suggestedTeam;

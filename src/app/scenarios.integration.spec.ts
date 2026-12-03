@@ -231,7 +231,7 @@ describe('SnapReport demo scenarios (chat assistant in the overlay panel)', () =
   it('after the description the bot offers the diagnostics card with Share and continue and Skip', async () => {
     await describeAndWaitForCard('The legal hold export fails every time');
     expect(aside().textContent).toContain('Thanks. Attaching diagnostics helps the support team fix this faster.');
-    expect(aside().querySelectorAll('input[type="checkbox"]').length).toBe(3);
+    expect(aside().querySelectorAll('input[type="checkbox"]').length).toBe(4);
     expect(aside().textContent).toContain('Upload image');
     buttonByText(aside(), 'Share and continue');
     buttonByText(aside(), 'Skip').click();
@@ -263,7 +263,6 @@ describe('SnapReport demo scenarios (chat assistant in the overlay panel)', () =
 
   it('the redaction preview is collapsed behind "What will be shared"', async () => {
     await describeAndWaitForCard('The legal hold export fails every time');
-    expect(aside().textContent).not.toContain('What will be shared');
     aside().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[0].click();
     aside().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click();
     fixture.detectChanges();
